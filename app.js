@@ -86,7 +86,9 @@ let page='dashboard',view='week',anchor=today(),reportView='week',sidebarOpen=fa
 let installPrompt=null;
 window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();installPrompt=e});
 window.addEventListener('appinstalled',()=>{installPrompt=null;toast('درس‌یار نصب شد')});
-let timer={mode:'study',duration:25,remaining:1500,end:0,running:false,recorded:false,subject:'ریاضی'};
+const defaultFocusDurations={study:25,short:5,long:15};
+function focusDuration(mode){let n=Number(data.focusDurations?.[mode]);return Number.isInteger(n)&&n>=1&&n<=180?n:defaultFocusDurations[mode]}
+let timer={mode:'study',duration:focusDuration('study'),remaining:focusDuration('study')*60,end:0,running:false,recorded:false,subject:'ریاضی'};
 const nav=[['dashboard','grid','داشبورد'],['planner','calendar','برنامه درسی'],['tasks','list','وظایف و تکالیف'],['focus','timer','تایمر تمرکز'],['reports','chart','گزارش پیشرفت']];
 const labels=Object.fromEntries([...nav,['settings','settings','تنظیمات']].map(x=>[x[0],x[2]]));
 const art=`<svg viewBox="0 0 330 235" preserveAspectRatio="xMidYMid meet" aria-hidden="true">
@@ -202,8 +204,13 @@ function taskPage(){
 function toggleTask(id){let t=data.tasks.find(x=>x.id===id);if(t){t.done=!t.done;save();render();toast(t.done?'وظیفه انجام شد':'وضعیت تغییر کرد')}}
 function focusPage(){return head('تایمر تمرکز','یک بازه مطالعه را شروع کن و زمان آن را ثبت کن.')+
  `<section class="card focus-card focus-large"><div class="tabs" style="justify-content:center">
- ${[['study',25,'مطالعه'],['short',5,'استراحت کوتاه'],['long',15,'استراحت بلند']].map(([m,d,l])=>`<button class="${timer.mode===m?'active':''}" onclick="setMode('${m}',${d})">${l}</button>`).join('')}</div>
+ ${[['study','مطالعه'],['short','استراحت کوتاه'],['long','استراحت بلند']].map(([m,l])=>`<button class="${timer.mode===m?'active':''}" onclick="setMode('${m}')">${l}</button>`).join('')}</div>
  ${ring()}<div class="field"><label for="focus-subject">درس این بازه</label>${subjectControl(timer.subject,true)}</div>
+ <form class="field" onsubmit="applyFocusDuration(event)">
+ <label for="focus-duration">مدت دلخواه این بازه به دقیقه</label>
+ <div class="duration-control"><input id="focus-duration" name="duration" inputmode="numeric" value="${digits(timer.duration)}" maxlength="3" required ${timer.running||(timer.remaining>0&&timer.remaining!==timer.duration*60)?'disabled':''}>
+ <button class="btn secondary" ${timer.running||(timer.remaining>0&&timer.remaining!==timer.duration*60)?'disabled':''}>تنظیم مدت</button></div>
+ <small class="muted">${timer.running||(timer.remaining>0&&timer.remaining!==timer.duration*60)?'برای تغییر مدت، ابتدا تایمر را بازنشانی کن.':'از ۱ تا ۱۸۰ دقیقه'}</small></form>
  <div class="focus-controls">${btn(timer.running?'مکث':'شروع',timer.running?'pause':'play','toggleTimer()')}${btn('بازنشانی',null,'resetTimer()','secondary')}</div>
  <button class="link-btn" onclick="logModal()">ثبت دستی زمان مطالعه</button>
  <p class="sub">زمان مطالعه هنگام پایان بازه یا بازنشانی ثبت می‌شود.</p></section>`;
@@ -222,7 +229,12 @@ function ensureSubject(value){
  data.subjects.push({name});subjects.push({name,color:'blue',icon:'book'});return name;
 }
 function setFocusSubject(el){let name=ensureSubject(el.value);if(!name){el.value=timer.subject;return}timer.subject=name;el.value=name;save()}
-function setMode(m,d){if(timer.running)timer.remaining=Math.max(0,Math.ceil((timer.end-Date.now())/1000));finishPartial();timer.mode=m;timer.duration=d;timer.remaining=d*60;timer.running=false;timer.recorded=false;render()}
+function setMode(m){if(timer.running)timer.remaining=Math.max(0,Math.ceil((timer.end-Date.now())/1000));finishPartial();let d=focusDuration(m);timer.mode=m;timer.duration=d;timer.remaining=d*60;timer.running=false;timer.recorded=false;render()}
+function applyFocusDuration(e){e.preventDefault();if(timer.running||(timer.remaining>0&&timer.remaining!==timer.duration*60))return;
+ let raw=String(new FormData(e.target).get('duration')).trim().replace(/[۰-۹]/g,c=>'۰۱۲۳۴۵۶۷۸۹'.indexOf(c)).replace(/[٠-٩]/g,c=>'٠١٢٣٤٥٦٧٨٩'.indexOf(c));
+ let n=Number(raw);if(!/^\d+$/.test(raw)||!Number.isInteger(n)||n<1||n>180){toast('مدت باید بین ۱ تا ۱۸۰ دقیقه باشد');return}
+ data.focusDurations={...data.focusDurations,[timer.mode]:n};timer.duration=n;timer.remaining=n*60;timer.recorded=false;save();render();toast('مدت تایمر ذخیره شد');
+}
 function finishPartial(){let elapsed=timer.duration*60-timer.remaining;if(!timer.recorded&&timer.mode==='study'&&elapsed>0){data.logs.push({date:today(),subject:timer.subject,minutes:Math.round(elapsed/60*100)/100});save();timer.recorded=true}}
 function toggleTimer(){if(timer.running){timer.remaining=Math.max(0,Math.ceil((timer.end-Date.now())/1000));timer.running=false}else{if(timer.remaining<=0){timer.remaining=timer.duration*60;timer.recorded=false}timer.end=Date.now()+timer.remaining*1000;timer.running=true}render()}
 function resetTimer(){if(timer.running)timer.remaining=Math.max(0,Math.ceil((timer.end-Date.now())/1000));finishPartial();timer.running=false;timer.remaining=timer.duration*60;timer.recorded=false;render();toast('تایمر بازنشانی شد')}

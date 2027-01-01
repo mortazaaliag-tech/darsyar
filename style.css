@@ -10,3 +10,4 @@
 .field .jalali-picker select[data-part=m]{flex:1.5}
 .sync-key{direction:ltr;unicode-bidi:plaintext;font-family:monospace;overflow-wrap:anywhere;background:var(--soft);padding:10px;border-radius:10px;user-select:all}
 .row-edit{text-align:right;padding:0}.row-edit:hover b{color:var(--purple)}
+.duration-control{display:flex;gap:8px;align-items:center}.duration-control input{flex:1;min-width:0}.duration-control .btn{flex:none}

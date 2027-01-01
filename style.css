@@ -10,4 +10,11 @@
 .field .jalali-picker select[data-part=m]{flex:1.5}
 .sync-key{direction:ltr;unicode-bidi:plaintext;font-family:monospace;overflow-wrap:anywhere;background:var(--soft);padding:10px;border-radius:10px;user-select:all}
 .row-edit{text-align:right;padding:0}.row-edit:hover b{color:var(--purple)}
-.duration-control{display:flex;gap:8px;align-items:center}.duration-control input{flex:1;min-width:0}.duration-control .btn{flex:none}
+.duration-panel{display:grid;gap:10px;text-align:right;margin:18px 0;padding:15px;border:1px solid var(--line);border-radius:16px;background:var(--bg)}
+.duration-panel>label{font-weight:800}
+.duration-control{display:flex;gap:9px;align-items:center;direction:rtl}
+.duration-control select{flex:1;min-width:0;text-align:center;border:1px solid var(--line);background:var(--surface);color:var(--ink);border-radius:10px;padding:9px}
+.duration-step{width:40px;height:40px;border:1px solid var(--line);background:var(--surface);color:var(--purple);border-radius:10px;font-size:22px;line-height:1}
+.duration-presets{display:flex;gap:6px;flex-wrap:wrap}
+.duration-presets button{border:1px solid var(--line);border-radius:20px;padding:4px 10px;background:var(--surface);font-size:12px}
+.duration-presets button.selected{background:var(--soft);color:var(--purple);border-color:var(--purple);font-weight:700}
